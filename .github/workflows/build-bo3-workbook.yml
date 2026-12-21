@@ -1,0 +1,35 @@
+name: Build combined BO3 research workbook
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_bo3_workbook.py"
+      - "reports/cs2/cs2_hf_open_bo3_map_detail.csv"
+      - "reports/cs2/cs2_hf_open_bo3_map_summary.csv"
+      - "reports/dota2/dota2_series_map_detail_provisional.csv"
+      - "reports/dota2/dota2_provisional_map_summary.csv"
+      - "reports/dota2/dota2_series_quality_audit.csv"
+      - "reports/dota2/dota2_strict_three_game_paired_comparison.csv"
+      - ".github/workflows/build-bo3-workbook.yml"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install workbook dependency
+        run: pip install openpyxl
+      - name: Build Excel workbook
+        run: python scripts/build_bo3_workbook.py
+      - name: Commit workbook
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/esports_bo3_research_workbook.xlsx
+          git diff --cached --quiet || git commit -m "Build combined BO3 research workbook"
+          git pull --rebase origin main
+          git push
