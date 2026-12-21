@@ -50,7 +50,6 @@ def main():
             bo_raw=m.get("bo_type"); bo=norm_bo(bo_raw)
             format_counts[str(bo_raw)]+=1; tier_counts[str(m.get("tier"))]+=1; status_counts[str(m.get("status"))]+=1
             games=list(m.get("games") or [])
-            # Map order is chronological when timestamps exist; preserve source list order for ties/missing times.
             indexed=list(enumerate(games))
             indexed.sort(key=lambda z:(str((z[1] or {}).get("begin_at") or ""),z[0]))
             for map_no,(orig,g) in enumerate(indexed,1):
@@ -90,4 +89,4 @@ def main():
     print("\n".join(report))
 if __name__=="__main__": main()
 
-# Trigger historical import workflow.
+# Research scope: include all team tiers; tournament tier is applied separately downstream.
