@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 BASE="https://api.bo3.gg/api/v1/matches"
-FIELDS=["match_id","match_slug","match_start_date","game","match_status","best_of_raw","best_of","tier_raw","tournament_id","tournament_name","stage","map_number","map_start_date","map_name","winner_team_id","loser_team_id","winner_rounds","loser_rounds","total_rounds","source_url"]
+FIELDS=["match_id","match_slug","match_start_date","game","match_status","best_of_raw","best_of","tier_raw","tournament_id","tournament_name","stage","map_number","map_start_date","map_name","winner_team_id","winner_team_name","loser_team_id","loser_team_name","winner_rounds","loser_rounds","total_rounds","source_url"]
 def fetch_page(offset,limit,start_date,end_date,retries=5):
     params={"scope":"widget-matches","page[offset]":offset,"page[limit]":limit,"sort":"-start_date","filter[matches.status][in]":"finished","filter[matches.discipline_id][eq]":1,"with":"teams,tournament,ai_predictions,games,streams","filter[matches.start_date][gt]":start_date,"filter[matches.start_date][lt]":end_date}
     url=BASE+"?"+urlencode(params)
@@ -49,6 +49,9 @@ def main():
             seen.add(str(mid)); match_count+=1
             bo_raw=m.get("best_of"); bo=norm_bo(bo_raw)
             format_counts[str(bo_raw)]+=1; tournament=m.get("tournament") or {}; tier_raw=(tournament.get("tier") if isinstance(tournament,dict) else None) or m.get("tier"); tier_counts[str(tier_raw)]+=1; status_counts[str(m.get("status"))]+=1
+            team_names={}
+            for t in (m.get("teams") or []):
+                if isinstance(t,dict): team_names[str(t.get("id"))]=t.get("name") or (t.get("team") or {}).get("name") or ""
             games=list(m.get("games") or [])
             indexed=list(enumerate(games))
             indexed.sort(key=lambda z:(str((z[1] or {}).get("begin_at") or ""),z[0]))
@@ -64,7 +67,7 @@ def main():
                     tid=tournament.get("id"); tname=tournament.get("name"); tier_raw=tournament.get("tier") or m.get("tier")
                 else:
                     tid=tournament; tname=m.get("tournament_name"); tier_raw=m.get("tier")
-                rows.append({"match_id":mid,"match_slug":m.get("slug"),"match_start_date":m.get("start_date"),"game":m.get("game"),"match_status":m.get("status"),"best_of_raw":bo_raw,"best_of":bo,"tier_raw":tier_raw,"tournament_id":tid,"tournament_name":tname,"stage":m.get("stage"),"map_number":g.get("number") or g.get("map_number") or map_no,"map_start_date":g.get("begin_at") or m.get("start_date"),"map_name":g.get("map_name") or g.get("map"),"winner_team_id":wt.get("id"),"loser_team_id":lt.get("id"),"winner_rounds":w,"loser_rounds":l,"total_rounds":total,"source_url":"https://bo3.gg/matches/"+str(m.get("slug") or mid)})
+                rows.append({"match_id":mid,"match_slug":m.get("slug"),"match_start_date":m.get("start_date"),"game":m.get("game"),"match_status":m.get("status"),"best_of_raw":bo_raw,"best_of":bo,"tier_raw":tier_raw,"tournament_id":tid,"tournament_name":tname,"stage":m.get("stage"),"map_number":g.get("number") or g.get("map_number") or map_no,"map_start_date":g.get("begin_at") or m.get("start_date"),"map_name":g.get("map_name") or g.get("map"),"winner_team_id":wt.get("id"),"winner_team_name":team_names.get(str(wt.get("id")),""),"loser_team_id":lt.get("id"),"loser_team_name":team_names.get(str(lt.get("id")),""),"winner_rounds":w,"loser_rounds":l,"total_rounds":total,"source_url":"https://bo3.gg/matches/"+str(m.get("slug") or mid)})
         print(f"page={pages} offset={offset} matches={len(matches)} unique={match_count}",flush=True)
         total_pages=((payload.get("total") or {}).get("pages"))
         if total_pages is not None and pages>=int(total_pages): break
