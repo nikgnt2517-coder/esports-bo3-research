@@ -30,9 +30,9 @@ def norm_bo(v):
     except ValueError: return None
 def main():
     ap=argparse.ArgumentParser()
-    ap.add_argument("--start-date",default="2023-09-26")
+    ap.add_argument("--start-date",default="2023-09-27")
     ap.add_argument("--end-date",default="2026-12-22")
-    ap.add_argument("--limit",type=int,default=50)
+    ap.add_argument("--limit",type=int,default=100)
     ap.add_argument("--sleep",type=float,default=0.5)
     ap.add_argument("--out",default="data/raw/bo3gg_cs2_maps_2023_2026.csv")
     args=ap.parse_args()
@@ -54,7 +54,7 @@ def main():
             indexed.sort(key=lambda z:(str((z[1] or {}).get("begin_at") or ""),z[0]))
             for map_no,(orig,g) in enumerate(indexed,1):
                 g=g or {}
-                w=g.get("winner_clan_score"); l=g.get("loser_clan_score")
+                w=g.get("winner_clan_score",g.get("winner_score")); l=g.get("loser_clan_score",g.get("loser_score"))
                 try: total=int(w)+int(l) if w is not None and l is not None else None
                 except (TypeError,ValueError): total=None
                 wc=g.get("winner_team_clan") or {}; lc=g.get("loser_team_clan") or {}
@@ -64,7 +64,7 @@ def main():
                     tid=tournament.get("id"); tname=tournament.get("name"); tier_raw=tournament.get("tier") or m.get("tier")
                 else:
                     tid=tournament; tname=m.get("tournament_name"); tier_raw=m.get("tier")
-                rows.append({"match_id":mid,"match_slug":m.get("slug"),"match_start_date":m.get("start_date"),"game":m.get("game"),"match_status":m.get("status"),"best_of_raw":bo_raw,"best_of":bo,"tier_raw":tier_raw,"tournament_id":tid,"tournament_name":tname,"stage":m.get("stage"),"map_number":map_no,"map_start_date":g.get("begin_at") or m.get("start_date"),"map_name":g.get("map_name"),"winner_team_id":wt.get("id"),"loser_team_id":lt.get("id"),"winner_rounds":w,"loser_rounds":l,"total_rounds":total,"source_url":"https://bo3.gg/matches/"+str(m.get("slug") or mid)})
+                rows.append({"match_id":mid,"match_slug":m.get("slug"),"match_start_date":m.get("start_date"),"game":m.get("game"),"match_status":m.get("status"),"best_of_raw":bo_raw,"best_of":bo,"tier_raw":tier_raw,"tournament_id":tid,"tournament_name":tname,"stage":m.get("stage"),"map_number":g.get("number") or g.get("map_number") or map_no,"map_start_date":g.get("begin_at") or m.get("start_date"),"map_name":g.get("map_name") or g.get("map"),"winner_team_id":wt.get("id"),"loser_team_id":lt.get("id"),"winner_rounds":w,"loser_rounds":l,"total_rounds":total,"source_url":"https://bo3.gg/matches/"+str(m.get("slug") or mid)})
         print(f"page={pages} offset={offset} matches={len(matches)} unique={match_count}",flush=True)
         total_pages=((payload.get("total") or {}).get("pages"))
         if total_pages is not None and pages>=int(total_pages): break
