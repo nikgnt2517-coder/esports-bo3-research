@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Archive OpenDota professional match summaries for later BO3 reconstruction.
 
-This script deliberately stores source rows without declaring series_type=1 to be BO3:
-OpenDota's series_type=1 combines Best-of-2 and Best-of-3. BO3 classification must
-be resolved using tournament/series metadata in a separate audited step.
+series_type=1 combines BO2 and BO3; BO3 classification requires separate validation.
 """
 from __future__ import annotations
 
@@ -12,8 +10,8 @@ import json
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-
-import requests
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 API = "https://api.opendota.com/api/proMatches"
 FIELDS = (
@@ -40,7 +38,6 @@ def main() -> None:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    session = requests.Session()
     cursor = None
     seen: set[int] = set()
     written = 0
@@ -48,23 +45,21 @@ def main() -> None:
     with out.open("a", encoding="utf-8") as fh:
         while True:
             params = {"less_than_match_id": cursor} if cursor else {}
-            response = session.get(API, params=params, timeout=45)
-            response.raise_for_status()
-            batch = response.json()
+            url = API + (("?" + urlencode(params)) if params else "")
+            request = Request(url, headers={"User-Agent": "esports-bo3-research/1.0"})
+            with urlopen(request, timeout=45) as response:
+                batch = json.loads(response.read().decode("utf-8"))
             if not batch:
                 break
 
             oldest_id = min(int(row["match_id"]) for row in batch)
-            page_dates = []
             stop = False
             for row in batch:
                 match_id = int(row["match_id"])
                 if match_id in seen:
                     continue
                 seen.add(match_id)
-                day = datetime.fromtimestamp(
-                    int(row["start_time"]), tz=timezone.utc
-                ).date()
+                day = datetime.fromtimestamp(int(row["start_time"]), tz=timezone.utc).date()
                 if day < start:
                     stop = True
                     continue
