@@ -67,3 +67,5 @@ def main():
 if __name__=="__main__": main()
 
 # Pipeline trigger: refresh the public rolling sample on repository changes.
+
+# Trigger a fresh import after enabling safe rebased commits.
