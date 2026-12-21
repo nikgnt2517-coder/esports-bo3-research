@@ -12,6 +12,9 @@ on:
       - "reports/dota2/dota2_series_quality_audit.csv"
       - "reports/dota2/dota2_strict_three_game_paired_comparison.csv"
       - ".github/workflows/build-bo3-workbook.yml"
+concurrency:
+  group: build-bo3-workbook
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
