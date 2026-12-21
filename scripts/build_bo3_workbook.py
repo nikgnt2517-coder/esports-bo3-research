@@ -70,8 +70,24 @@ def add_sheet(wb,name,rows,headers=None):
     ws.freeze_panes="A2"; ws.auto_filter.ref=ws.dimensions
     return ws
 
-cs2=read_csv(ROOT/"reports/cs2/cs2_hf_open_bo3_map_detail.csv")
+cs2_hf=read_csv(ROOT/"reports/cs2/cs2_hf_open_bo3_map_detail.csv")
 cs2sum=read_csv(ROOT/"reports/cs2/cs2_hf_open_bo3_map_summary.csv")
+bo3gg_raw=read_csv(ROOT/"data/raw/bo3gg_cs2_maps_2023_2026.csv") if (ROOT/"data/raw/bo3gg_cs2_maps_2023_2026.csv").exists() else []
+bo3gg_cs2=[]
+for r in bo3gg_raw:
+    if str(r.get("game","")).lower()!="cs2" or str(r.get("best_of",""))!="3": continue
+    bo3gg_cs2.append({
+        "match_id":r.get("match_id",""),"map_number":r.get("map_number",""),
+        "date_utc":r.get("match_start_date",""),"event":r.get("tournament_name",""),
+        "team1":r.get("winner_team_name") or r.get("winner_team_id",""),
+        "team2":r.get("loser_team_name") or r.get("loser_team_id",""),
+        "rounds_played":r.get("total_rounds",""),"format":"BO3",
+        "match_url":r.get("source_url",""),"source_dataset":"BO3.gg API",
+        "map_name":r.get("map_name",""),"stage":r.get("stage",""),
+        "tournament_id":r.get("tournament_id",""),"tier_raw":r.get("tier_raw","")
+    })
+# Prefer the broad BO3.gg archive; retain the earlier open sample as a separate audit sheet.
+cs2=bo3gg_cs2 if bo3gg_cs2 else cs2_hf
 dota=read_csv(ROOT/"reports/dota2/dota2_series_map_detail_provisional.csv")
 dotasum=read_csv(ROOT/"reports/dota2/dota2_provisional_map_summary.csv")
 audit=read_csv(ROOT/"reports/dota2/dota2_series_quality_audit.csv")
@@ -92,9 +108,9 @@ intro_rows=[
 ["Главный критерий: в основную выборку попадают только турниры Tier 1, подтверждённые в реестре."],
 ["Тир команды не фильтруется: команды любого уровня допускаются, если турнир подтверждён как Tier 1."],
 ["Историческая классификация должна соответствовать дате события. Совпадение названия турнира проверяется по нормализованному названию."],
-["Реестр турниров сейчас содержит только заголовки и не содержит подтверждённых событий. Поэтому листы основных выборок Tier 1 намеренно пусты."],
-["Предварительные исходные выгрузки сохранены на отдельных листах и НЕ являются статистикой Tier 1."],
-["CS2: показатель — суммарное число раундов на карте; CS:GO исключается. Источник — открытая демонстрационная выборка, а не полный архив."],
+["Реестр турниров содержит исторические S-Tier события CS2 (S-Tier используется как эквивалент высшего T1) и подтверждённые Tier 1 события Dota 2."],
+["Неопознанные и не подтверждённые турниры остаются в листе проверки; не включать их в основную выборку."],
+["CS2: показатель — суммарное число раундов на карте; CS:GO исключается. Основной расширенный источник — BO3.gg API; исторический охват и полнота зависят от покрытия источника."],
 ["Dota 2: показатель — сумма убийств обеих команд за игру. В основной расчёт попадают только подтверждённые Tier 1 события и структурно полные серии ровно из трёх игр, прошедшие флаг качества; двухкарточные серии исключены из-за неоднозначности BO2 / 2:0 BO3."],
 ["Сопоставление турниров выполняется по точному нормализованному названию. Неизвестные/неподтверждённые события помещаются в лист «Турниры на проверке»."],
 ["Перед публикацией результатов нужно заполнить реестр ссылками и подтверждениями. Не вносить классификацию предположительно."],
@@ -106,7 +122,9 @@ intro.column_dimensions["A"].width=125
 for row in intro.iter_rows():
     for c in row:c.alignment=Alignment(wrap_text=True,vertical="top")
 intro.freeze_panes="A2"
-add_sheet(wb,"CS2 — исходные кандидаты",translated_rows(cs2))
+add_sheet(wb,"CS2 — BO3.gg сырьё",translated_rows(bo3gg_raw),["ID матча","Дата","Игра","BO","Турнир","Карта","Раунды"])
+add_sheet(wb,"CS2 — открытая выборка",translated_rows(cs2_hf))
+add_sheet(wb,"CS2 — BO3 кандидаты",translated_rows(cs2))
 add_sheet(wb,"Dota 2 — исходные кандидаты",translated_rows(dota))
 add_sheet(wb,"CS2 — Tier 1",translated_rows(cs2_t1),["ID матча","Номер карты","Дата и время (UTC)","Турнир / событие","Команда 1","Команда 2","Всего раундов"])
 add_sheet(wb,"Dota 2 — Tier 1",translated_rows(dota_t1),["ID серии","ID матча","Дата (UTC)","Номер игры","Турнир / лига","Команда Radiant","Команда Dire","Всего убийств"])
