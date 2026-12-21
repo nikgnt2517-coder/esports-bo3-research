@@ -65,3 +65,5 @@ def main():
     Path("reports/cs2_sample_quality_check_2026-12-21.md").write_text("\n".join(report),encoding="utf-8")
     print("\n".join(report))
 if __name__=="__main__": main()
+
+# Pipeline trigger: refresh the public rolling sample on repository changes.
