@@ -5,7 +5,9 @@
 - Series groups: **83,404**
 - Series sizes: **{1: 25565, 2: 36634, 3: 20329, 4: 567, 5: 293, 6: 13, 7: 3}**
 - series_type values present: **{'0': 12833, '1': 67257, '2': 1453, '3': 1899}**
-- Structurally consistent candidates (type=1, 2/3 games, stable teams/league/chronology): **54,820**
+- Structurally consistent series (type=1, 2/3 games, stable teams/league/chronology): **54,820**
+- Confirmed played BO3 groups (type=1, exactly 3 games): **19,821**
+- Two-game ambiguous groups retained as candidates: **34,999**
 - Candidate map rows: **129,461**
 - Eligible map rows after obvious quality exclusions: **129,214**
 - Date range: **2020-01-01 — 2026-12-21**
@@ -29,23 +31,10 @@ Eligibility excludes invalid scores, zero-kill results, and durations under 10 m
 | 2 | 54603 | 59.137 | 57 | 1 | 151 |
 | 3 | 19805 | 59.296 | 57 | 1 | 152 |
 
-## Strict three-game series subset
+## Подтверждение формата серии
 
-The stricter subset uses structurally consistent `series_type=1` groups with exactly three recorded games. Since OpenDota documents type 1 as BO2 or BO3, a three-game group cannot be a BO2, assuming the series_id grouping is correct. This still does not replace independent tournament-page verification.
-
-| Game | Eligible observations | Mean kills | Median |
-|---:|---:|---:|---:|
-| 1 | 19,818 | 58.223 | 57 |
-| 2 | 19,637 | 59.600 | 58 |
-| 3 | 19,805 | 59.296 | 57 |
-
-Paired map 2 vs map 1: **19,635 series**; mean within-series difference **+1.364 kills**; 95% cluster-bootstrap interval **[+1.062, +1.651]**; map 2 had more kills in **52.14%** of pairs, fewer in **45.82%**, and equal kills in **2.04%**.
-
-The strict three-game subset excludes 2:0 BO3 sweeps by design. It therefore is not representative of all BO3 series and should be treated as a robustness subset, not the final answer to the original question.
-
-## Interpretation limits
-
-- OpenDota `series_type=1` plus 2 or 3 games is not independent confirmation of BO3: two-game groups can be BO2 or a BO3 sweep.
-- Team identity, league consistency and chronology checks improve structural quality but cannot verify tournament format.
-- The 10-minute duration rule is a transparent screening choice; short games remain in the detailed CSV with flags and should be reviewed before final analysis.
-- These outputs are an audit/candidate dataset, not a certified BO3 research sample.
+- В OpenDota `series_type=1` объединяет форматы BO2 и BO3; поэтому серия из двух игр остаётся неоднозначной и помечается BO3_CANDIDATE_REVIEW.
+- Серия с `series_type=1`, ровно тремя последовательными играми, одинаковыми двумя командами, одной лигой и корректной хронологией подтверждается как фактически сыгранная BO3: BO2 не может содержать третью игру.
+- Серии с четырьмя и более играми, непоследовательными/неполными данными, несовпадением команд или лиги остаются на проверке.
+- Это структурное подтверждение фактически сыгранной серии, а не внешняя ручная верификация турнирной сетки.
+- Правило длительности менее 10 минут — отдельный фильтр качества; такие игры остаются в исходном CSV с флагами.
