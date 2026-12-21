@@ -126,5 +126,5 @@ def main() -> None:
     print("Important: series_type=1 is BO2 or BO3; do not treat it as BO3 without validation.")
 
 
-if __ (name__ == "__main__"):
+if __name__ == "__main__":
     main()
