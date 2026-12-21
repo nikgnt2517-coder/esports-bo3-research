@@ -99,6 +99,7 @@ intro_rows=[
 ["Сопоставление турниров выполняется по точному нормализованному названию. Неизвестные/неподтверждённые события помещаются в лист «Турниры на проверке»."],
 ["Перед публикацией результатов нужно заполнить реестр ссылками и подтверждениями. Не вносить классификацию предположительно."],
 ["Предварительные сводки исходных источников не переносятся в основные результаты Tier 1."],
+["В Dota 2 OpenDota помечает отобранные трёхигровые серии статусом BO3_CANDIDATE_REVIEW. Их статистика показана отдельно как предварительная и не называется подтверждённой BO3-статистикой."],
 ]
 for row in intro_rows:intro.append(row)
 intro.column_dimensions["A"].width=125
@@ -127,7 +128,7 @@ def summary(rows,number_key,value_key):
                     "Медиана":round(statistics.median(vals),3) if vals else ""})
     return out
 add_sheet(wb,"CS2 — сводка Tier 1",summary(cs2_t1,"map_number","rounds_played"))
-add_sheet(wb,"Dota 2 — сводка Tier 1",summary(dota_t1,"game_number","total_kills"))
+add_sheet(wb,"Dota 2 — сводка кандидатов",summary(dota_t1,"game_number","total_kills"))
 comp=wb.create_sheet("Сравнение Tier 1")
 comp.append(["Дисциплина","Карт 1: наблюдений","Карт 1: среднее","Карт 2: наблюдений","Карт 2: среднее","Парных серий","Средняя разница (2−1)","Медианная разница","Карта 2 выше","Карта 2 ниже","Равенство"])
 def paired_metrics(rows,id_key,num_key,value_key):
@@ -141,7 +142,7 @@ def paired_metrics(rows,id_key,num_key,value_key):
         if sid and n in (1,2): grouped.setdefault(sid,{})[n]=v
     diffs=[v[2]-v[1] for v in grouped.values() if 1 in v and 2 in v]
     return diffs
-for game,rows,idkey,nkey,vkey in [("CS2 — раунды",cs2_t1,"match_id","map_number","rounds_played"),("Dota 2 — убийства",dota_t1,"series_id","game_number","total_kills")]:
+for game,rows,idkey,nkey,vkey in [("CS2 — раунды",cs2_t1,"match_id","map_number","rounds_played"),("Dota 2 — кандидаты BO3 (убийства)",dota_t1,"series_id","game_number","total_kills")]:
     a=[float(r[vkey]) for r in rows if str(r.get(nkey))=="1" and r.get(vkey) not in ("",None)]
     b=[float(r[vkey]) for r in rows if str(r.get(nkey))=="2" and r.get(vkey) not in ("",None)]
     diffs=paired_metrics(rows,idkey,nkey,vkey)
