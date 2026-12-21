@@ -111,7 +111,8 @@ audit=read_csv(ROOT/"reports/dota2/dota2_series_quality_audit.csv")
 paired=read_csv(ROOT/"reports/dota2/dota2_strict_three_game_paired_comparison.csv")
 registry=confirmed_registry()
 
-cs2_t1=cs2\ncs2_three_map=[r for r in cs2_t1 if str(r.get("series_maps"))=="3"]
+cs2_t1=cs2
+cs2_three_map=[r for r in cs2_t1 if str(r.get("series_maps"))=="3"]
 dota_t1=[r for r in dota if event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry) and r.get("series_status")=="BO3_CONFIRMED_BY_3_GAMES" and str(r.get("series_games"))=="3" and str(r.get("eligible_for_kills_summary","")).lower()=="true"]
 cs2_review=Counter((r.get("event","").strip(),year_of(r.get("date_utc"))) for r in cs2 if r.get("event","").strip() and not event_is_t1("cs2",r.get("event"),r.get("date_utc"),registry))
 dota_review=Counter((r.get("league_name","").strip(),year_of(r.get("date_utc"))) for r in dota if r.get("league_name","").strip() and not event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry))
@@ -144,7 +145,8 @@ add_sheet(wb,"CS2 — открытая выборка",translated_rows(cs2_hf))
 add_sheet(wb,"CS2 — BO3 кандидаты",translated_rows(cs2))
 add_sheet(wb,"Dota 2 — все серии",translated_rows(dota))
 add_sheet(wb,"CS2 — кандидаты Tier 1",translated_rows(cs2_t1),["ID матча","Номер карты","Дата и время (UTC)","Турнир / событие","Команда 1","Команда 2","Всего раундов"])
-add_sheet(wb,"CS2 — 3 карты (кандидаты)",translated_rows(cs2_three_map))\nadd_sheet(wb,"Dota 2 — Tier 1",translated_rows(dota_t1),["ID серии","ID матча","Дата (UTC)","Номер игры","Турнир / лига","Команда Radiant","Команда Dire","Всего убийств"])
+add_sheet(wb,"CS2 — 3 карты (кандидаты)",translated_rows(cs2_three_map))
+add_sheet(wb,"Dota 2 — Tier 1",translated_rows(dota_t1),["ID серии","ID матча","Дата (UTC)","Номер игры","Турнир / лига","Команда Radiant","Команда Dire","Всего убийств"])
 add_sheet(wb,"Турниры на проверке",review,["Дисциплина","Год","Турнир / лига","Карт-кандидатов","Статус"])
 reg_rows=read_csv(REG) if REG.exists() else []
 add_sheet(wb,"Реестр турниров",translated_rows(reg_rows),["Дисциплина","Название турнира","Нормализованное название","Тир","Действует с","Действует по","Источник","Ссылка","Статус проверки","Примечания"])
