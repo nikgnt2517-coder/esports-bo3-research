@@ -109,7 +109,7 @@ def main() -> None:
                 record["date_utc"] = iso_date(int(row["start_time"]))
                 record["source_url"] = f"https://www.opendota.com/matches/{match_id}"
                 record["provider"] = "OpenDota"
-                fh.write(json.dumps(record, ensure_ascii=False) + "\\n")
+                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
                 written += 1
 
             fh.flush()
