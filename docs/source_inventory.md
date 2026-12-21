@@ -30,3 +30,18 @@ No source is yet certified as complete for the full requested period. Do not tre
 ### Dota verification acceptance rule
 
 A Dota 2 series enters the confirmed BO3 set only when a source independent of the OpenDota match grouping explicitly identifies the series as BO3 (or the linked tournament bracket/fixture lists BO3) and its match IDs align with the archived games. Exactly three games, stable teams, same league, and plausible chronology are quality checks, not sufficient BO3 proof. Preserve unresolved records in a separate review table; do not silently promote them.
+
+## CS2 — BO3.gg public match feed
+
+- API endpoint: https://api.bo3.gg/api/v1/matches
+- The collector requests the Counter-Strike discipline match feed with `teams,tournament,games` relations and retains only records explicitly labelled `game=cs2` and `best_of=3` for the CS2 BO3 analysis. CS:GO and unknown game labels remain outside the main sample.
+- The raw export stores tournament name/tier, match format, map number, map scores, team identifiers/names and a direct match URL. Historical S-Tier tournament filtering is performed separately against the Liquipedia registry; team tier is not a filter.
+- BO3.gg's Use of Services page states that full or partial reproduction of site materials is permitted only with an active hyperlink. The export therefore preserves a clickable source URL for every match. Before any commercial or large-scale redistribution, obtain legal review or written permission from the provider.
+- Terms: https://bo3.gg/wiki/use-of-services
+- Historical CS S-Tier registry: https://liquipedia.net/counterstrike/S-Tier_Tournaments/Post_2023
+
+## Dota 2 — interpretation of series_type
+
+- OpenDota's `series_type=1` may represent BO2 or BO3. A two-match group cannot be classified from this field alone.
+- A group with exactly three matches sharing one series_id, a stable pair of teams, a single league, and valid chronological order is labelled `BO3_CONFIRMED_BY_3_GAMES`: the series demonstrably reached game three. Two-game groups remain `BO3_CANDIDATE_REVIEW` and are excluded from strict BO3 calculations.
+- This is structural confirmation of the played format, not a manual review of the original tournament bracket.
