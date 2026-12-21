@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Import the openly licensed Hugging Face CS2 demo sample and analyze BO3 map rounds."""
+# Source and scope are intentionally limited to the public CC BY 4.0 sample.
 import csv, statistics
 from pathlib import Path
 from collections import defaultdict, Counter
