@@ -43,7 +43,8 @@ RU={
 "match_id":"ID матча","map_number":"Номер карты","date_utc":"Дата и время (UTC)","event":"Турнир / событие",
 "team1":"Команда 1","team2":"Команда 2","team1_series_score":"Счёт серии команды 1","team2_series_score":"Счёт серии команды 2",
 "map_name":"Название карты","rounds_played":"Всего раундов","format":"Формат серии","hltv_demo_id":"ID демо HLTV","match_url":"Ссылка на матч",
-"source_dataset":"Набор данных","license":"Лицензия","series_id":"ID серии","game_number":"Номер игры","series_games":"Карт в серии",
+"source_dataset":"Набор данных","license":"Лицензия","game":"Дисциплина","tournament_name":"Название турнира","normalized_name":"Нормализованное название","tier":"Тир турнира","valid_from":"Действует с","valid_to":"Действует по","source":"Источник классификации","source_url":"Ссылка на источник","verification_status":"Статус проверки","notes":"Примечания",
+"series_id":"ID серии","game_number":"Номер игры","series_games":"Карт в серии",
 "series_type":"Тип серии (OpenDota)","series_status":"Статус проверки серии","radiant_name":"Команда Radiant","dire_name":"Команда Dire",
 "league_name":"Турнир / лига","radiant_score":"Убийства Radiant","dire_score":"Убийства Dire","total_kills":"Всего убийств",
 "duration":"Длительность (сек.)","version":"Версия игры","quality_flags":"Флаги качества","eligible_for_kills_summary":"Допуск в предварительную сводку",
@@ -78,7 +79,7 @@ paired=read_csv(ROOT/"reports/dota2/dota2_strict_three_game_paired_comparison.cs
 registry=confirmed_registry()
 
 cs2_t1=[r for r in cs2 if event_is_t1("cs2",r.get("event"),r.get("date_utc"),registry)]
-dota_t1=[r for r in dota if event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry)]
+dota_t1=[r for r in dota if event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry) and str(r.get("series_games"))=="3" and str(r.get("eligible_for_kills_summary","")).lower()=="true"]
 cs2_review=Counter((r.get("event","").strip(),year_of(r.get("date_utc"))) for r in cs2 if r.get("event","").strip() and not event_is_t1("cs2",r.get("event"),r.get("date_utc"),registry))
 dota_review=Counter((r.get("league_name","").strip(),year_of(r.get("date_utc"))) for r in dota if r.get("league_name","").strip() and not event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry))
 review=[]
@@ -91,10 +92,10 @@ intro_rows=[
 ["Главный критерий: в основную выборку попадают только турниры Tier 1, подтверждённые в реестре."],
 ["Тир команды не фильтруется: команды любого уровня допускаются, если турнир подтверждён как Tier 1."],
 ["Историческая классификация должна соответствовать дате события. Совпадение названия турнира проверяется по нормализованному названию."],
-["Сейчас реестр содержит только заголовки и не содержит подтверждённых событий. Поэтому листы основных выборок Tier 1 намеренно пусты."],
+["Реестр турниров сейчас содержит только заголовки и не содержит подтверждённых событий. Поэтому листы основных выборок Tier 1 намеренно пусты."],
 ["Предварительные исходные выгрузки сохранены на отдельных листах и НЕ являются статистикой Tier 1."],
 ["CS2: показатель — суммарное число раундов на карте; CS:GO исключается. Источник — открытая демонстрационная выборка, а не полный архив."],
-["Dota 2: показатель — сумма убийств обеих команд за игру. series_type=1 не подтверждает BO3 самостоятельно; две игры могут быть BO2 или счётом 2:0 в BO3."],
+["Dota 2: показатель — сумма убийств обеих команд за игру. В основной расчёт попадают только подтверждённые Tier 1 события и структурно полные серии ровно из трёх игр, прошедшие флаг качества; двухкарточные серии исключены из-за неоднозначности BO2 / 2:0 BO3."],
 ["Сопоставление турниров выполняется по точному нормализованному названию. Неизвестные/неподтверждённые события помещаются в лист «Турниры на проверке»."],
 ["Перед публикацией результатов нужно заполнить реестр ссылками и подтверждениями. Не вносить классификацию предположительно."],
 ["Предварительные сводки исходных источников не переносятся в основные результаты Tier 1."],
