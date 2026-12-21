@@ -32,13 +32,15 @@ jobs:
           python-version: "3.12"
       - name: Install workbook dependency
         run: pip install openpyxl
+      - name: Validate workbook builder
+        run: python -m py_compile scripts/build_bo3_workbook.py
       - name: Build Excel workbook
         run: python scripts/build_bo3_workbook.py
       - name: Commit workbook
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/esports_bo3_research_workbook.xlsx
+          git add reports/esports_bo3_research_workbook.xlsx reports/cs2/cs2_tier1_bo3_candidates.csv reports/cs2/tier1_bo3_candidate_analysis.md
           git diff --cached --quiet || git commit -m "Build combined BO3 research workbook"
           git pull --rebase origin main
           git push
