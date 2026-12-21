@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a Russian-language BO3 workbook; primary tabs contain confirmed Tier 1 events only."""
 import csv, re, statistics
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 from openpyxl import Workbook
@@ -132,7 +132,7 @@ add_sheet(wb,"Турниры на проверке",review,["Дисциплин�
 reg_rows=read_csv(REG) if REG.exists() else []
 add_sheet(wb,"Реестр турниров",translated_rows(reg_rows),["Дисциплина","Название турнира","Нормализованное название","Тир","Действует с","Действует по","Источник","Ссылка","Статус проверки","Примечания"])
 add_sheet(wb,"Dota 2 — аудит серий",translated_rows(audit))
-add_sheet(wb,"Dota 2 — строгая пара",translated_rows(paired))
+add_sheet(wb,"Dota 2 — пара по всему архиву",translated_rows(paired))
 # Summary statistics are computed ONLY from rows matched to confirmed T1 registry entries.
 def summary(rows,number_key,value_key):
     out=[]
@@ -147,6 +147,28 @@ def summary(rows,number_key,value_key):
     return out
 add_sheet(wb,"CS2 — сводка Tier 1",summary(cs2_t1,"map_number","rounds_played"))
 add_sheet(wb,"Dota 2 — сводка BO3",summary(dota_t1,"game_number","total_kills"))
+
+# Yearly summaries are calculated from the same confirmed Tier 1 rows as the main sheets.
+def yearly_summary(rows,number_key,value_key):
+    buckets=defaultdict(list)
+    for r in rows:
+        year=str(r.get("date_utc") or "")[:4]
+        try:
+            number=int(r.get(number_key,0)); value=float(r.get(value_key))
+        except (ValueError,TypeError):
+            continue
+        if year.isdigit() and number in (1,2): buckets[(year,number)].append(value)
+    out=[]
+    for (year,number),values in sorted(buckets.items()):
+        out.append({"Год":year,"Номер карты / игры":number,"Наблюдений":len(values),
+                    "Среднее":round(statistics.mean(values),3),"Медиана":round(statistics.median(values),3)})
+    return out
+cs2_year_rows=[]
+for r in cs2_t1:
+    r2={**r,"date_utc":r.get("date_utc") or r.get("match_start_date")}
+    cs2_year_rows.append(r2)
+add_sheet(wb,"CS2 — по годам T1",yearly_summary(cs2_year_rows,"map_number","rounds_played"))
+add_sheet(wb,"Dota 2 — по годам BO3",yearly_summary(dota_t1,"game_number","total_kills"))
 comp=wb.create_sheet("Сравнение Tier 1")
 comp.append(["Дисциплина","Карт 1: наблюдений","Карт 1: среднее","Карт 2: наблюдений","Карт 2: среднее","Парных серий","Средняя разница (2−1)","Медианная разница","Карта 2 выше","Карта 2 ниже","Равенство"])
 def paired_metrics(rows,id_key,num_key,value_key):
@@ -167,6 +189,20 @@ for game,rows,idkey,nkey,vkey in [("CS2 — раунды",cs2_t1,"match_id","map
     comp.append([game,len(a),round(statistics.mean(a),3) if a else "",len(b),round(statistics.mean(b),3) if b else "",
                  len(diffs),round(statistics.mean(diffs),3) if diffs else "",round(statistics.median(diffs),3) if diffs else "",
                  sum(x>0 for x in diffs),sum(x<0 for x in diffs),sum(x==0 for x in diffs)])
+# Simple comparison charts for the two disciplines.
+for sheet_name,title_text,y_title in [
+    ("CS2 — сводка Tier 1","Среднее число раундов по номеру карты","Раунды"),
+    ("Dota 2 — сводка BO3","Среднее число убийств по номеру игры","Убийства")
+]:
+    ws=wb[sheet_name]
+    chart=BarChart()
+    chart.type="col"; chart.style=10; chart.title=title_text
+    chart.y_axis.title=y_title; chart.x_axis.title="Номер карты / игры"
+    chart.add_data(Reference(ws,min_col=3,min_row=1,max_row=3),titles_from_data=True)
+    chart.set_categories(Reference(ws,min_col=1,min_row=2,max_row=3))
+    chart.height=7; chart.width=13
+    ws.add_chart(chart,"F2")
+
 for ws in wb.worksheets:
     ws.sheet_view.showGridLines=False
     for cell in ws[1]:
