@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Dota 2 structural/quality audit. BO3 labels remain provisional without external format verification."""
-import argparse, csv, json, statistics
+import argparse, csv, json, statistics, random
 from collections import defaultdict, Counter
 from pathlib import Path
 from datetime import datetime, timezone
@@ -108,7 +108,7 @@ def main():
     if diffs:
         rng=random.Random(20261221)
         boot=[]
-        for _ in range(10000):
+        for _ in range(2000):
             boot.append(statistics.mean(diffs[rng.randrange(len(diffs))] for __ in range(len(diffs))))
         boot.sort()
         lo=boot[int(0.025*(len(boot)-1))]
