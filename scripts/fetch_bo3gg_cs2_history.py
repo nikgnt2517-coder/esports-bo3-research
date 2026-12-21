@@ -94,3 +94,5 @@ def main():
 if __name__=="__main__": main()
 
 # Research scope: include all team tiers; tournament tier is applied separately downstream.
+
+# CS2 only: game=cs2 and best_of=3; tournament S-Tier is applied downstream.
