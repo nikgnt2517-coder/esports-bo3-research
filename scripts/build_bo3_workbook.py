@@ -95,7 +95,7 @@ paired=read_csv(ROOT/"reports/dota2/dota2_strict_three_game_paired_comparison.cs
 registry=confirmed_registry()
 
 cs2_t1=[r for r in cs2 if event_is_t1("cs2",r.get("event"),r.get("date_utc"),registry)]
-dota_t1=[r for r in dota if event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry) and str(r.get("series_games"))=="3" and str(r.get("eligible_for_kills_summary","")).lower()=="true"]
+dota_t1=[r for r in dota if event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry) and r.get("series_status")=="BO3_CONFIRMED_BY_3_GAMES" and str(r.get("series_games"))=="3" and str(r.get("eligible_for_kills_summary","")).lower()=="true"]
 cs2_review=Counter((r.get("event","").strip(),year_of(r.get("date_utc"))) for r in cs2 if r.get("event","").strip() and not event_is_t1("cs2",r.get("event"),r.get("date_utc"),registry))
 dota_review=Counter((r.get("league_name","").strip(),year_of(r.get("date_utc"))) for r in dota if r.get("league_name","").strip() and not event_is_t1("dota2",r.get("league_name"),r.get("date_utc"),registry))
 review=[]
@@ -115,7 +115,7 @@ intro_rows=[
 ["Сопоставление турниров выполняется по точному нормализованному названию. Неизвестные/неподтверждённые события помещаются в лист «Турниры на проверке»."],
 ["Перед публикацией результатов нужно заполнить реестр ссылками и подтверждениями. Не вносить классификацию предположительно."],
 ["Предварительные сводки исходных источников не переносятся в основные результаты Tier 1."],
-["В Dota 2 OpenDota помечает отобранные трёхигровые серии статусом BO3_CANDIDATE_REVIEW. Их статистика показана отдельно как предварительная и не называется подтверждённой BO3-статистикой."],
+["Dota 2: series_type=1 неоднозначен для двух игр; только согласованные серии с ровно тремя сыгранными играми получают статус BO3_CONFIRMED_BY_3_GAMES. Двухигровые серии не входят в строгую выборку."],
 ]
 for row in intro_rows:intro.append(row)
 intro.column_dimensions["A"].width=125
@@ -125,7 +125,7 @@ intro.freeze_panes="A2"
 add_sheet(wb,"CS2 — BO3.gg сырьё",translated_rows(bo3gg_raw),["ID матча","Дата","Игра","BO","Турнир","Карта","Раунды"])
 add_sheet(wb,"CS2 — открытая выборка",translated_rows(cs2_hf))
 add_sheet(wb,"CS2 — BO3 кандидаты",translated_rows(cs2))
-add_sheet(wb,"Dota 2 — исходные кандидаты",translated_rows(dota))
+add_sheet(wb,"Dota 2 — все серии",translated_rows(dota))
 add_sheet(wb,"CS2 — Tier 1",translated_rows(cs2_t1),["ID матча","Номер карты","Дата и время (UTC)","Турнир / событие","Команда 1","Команда 2","Всего раундов"])
 add_sheet(wb,"Dota 2 — Tier 1",translated_rows(dota_t1),["ID серии","ID матча","Дата (UTC)","Номер игры","Турнир / лига","Команда Radiant","Команда Dire","Всего убийств"])
 add_sheet(wb,"Турниры на проверке",review,["Дисциплина","Год","Турнир / лига","Карт-кандидатов","Статус"])
@@ -146,7 +146,7 @@ def summary(rows,number_key,value_key):
                     "Медиана":round(statistics.median(vals),3) if vals else ""})
     return out
 add_sheet(wb,"CS2 — сводка Tier 1",summary(cs2_t1,"map_number","rounds_played"))
-add_sheet(wb,"Dota 2 — сводка кандидатов",summary(dota_t1,"game_number","total_kills"))
+add_sheet(wb,"Dota 2 — сводка BO3",summary(dota_t1,"game_number","total_kills"))
 comp=wb.create_sheet("Сравнение Tier 1")
 comp.append(["Дисциплина","Карт 1: наблюдений","Карт 1: среднее","Карт 2: наблюдений","Карт 2: среднее","Парных серий","Средняя разница (2−1)","Медианная разница","Карта 2 выше","Карта 2 ниже","Равенство"])
 def paired_metrics(rows,id_key,num_key,value_key):
@@ -160,7 +160,7 @@ def paired_metrics(rows,id_key,num_key,value_key):
         if sid and n in (1,2): grouped.setdefault(sid,{})[n]=v
     diffs=[v[2]-v[1] for v in grouped.values() if 1 in v and 2 in v]
     return diffs
-for game,rows,idkey,nkey,vkey in [("CS2 — раунды",cs2_t1,"match_id","map_number","rounds_played"),("Dota 2 — кандидаты BO3 (убийства)",dota_t1,"series_id","game_number","total_kills")]:
+for game,rows,idkey,nkey,vkey in [("CS2 — раунды",cs2_t1,"match_id","map_number","rounds_played"),("Dota 2 — сыгранные BO3 (убийства)",dota_t1,"series_id","game_number","total_kills")]:
     a=[float(r[vkey]) for r in rows if str(r.get(nkey))=="1" and r.get(vkey) not in ("",None)]
     b=[float(r[vkey]) for r in rows if str(r.get(nkey))=="2" and r.get(vkey) not in ("",None)]
     diffs=paired_metrics(rows,idkey,nkey,vkey)
