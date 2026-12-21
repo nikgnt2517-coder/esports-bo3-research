@@ -1,0 +1,30 @@
+name: Analyze Dota 2 pro-match archive
+
+on:
+  push:
+    paths:
+      - "scripts/analyze_dota2_series.py"
+      - "data/raw/opendota_pro_matches_2020_2026.jsonl"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build provisional series and map tables
+        run: |
+          python scripts/analyze_dota2_series.py --input data/raw/opendota_pro_matches_2020_2026.jsonl --out-dir reports/dota2
+      - name: Commit analysis outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/dota2
+          git diff --cached --quiet || git commit -m "Add provisional Dota 2 series analysis"
+          git push
