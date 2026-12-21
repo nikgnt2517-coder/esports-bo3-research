@@ -129,11 +129,25 @@ def summary(rows,number_key,value_key):
 add_sheet(wb,"CS2 — сводка Tier 1",summary(cs2_t1,"map_number","rounds_played"))
 add_sheet(wb,"Dota 2 — сводка Tier 1",summary(dota_t1,"game_number","total_kills"))
 comp=wb.create_sheet("Сравнение Tier 1")
-comp.append(["Дисциплина","Наблюдений: карта 1","Среднее: карта 1","Наблюдений: карта 2","Среднее: карта 2","Разница средних (2−1)"])
-for game,rows,nkey,vkey in [("CS2 — раунды",cs2_t1,"map_number","rounds_played"),("Dota 2 — убийства",dota_t1,"game_number","total_kills")]:
+comp.append(["Дисциплина","Карт 1: наблюдений","Карт 1: среднее","Карт 2: наблюдений","Карт 2: среднее","Парных серий","Средняя разница (2−1)","Медианная разница","Карта 2 выше","Карта 2 ниже","Равенство"])
+def paired_metrics(rows,id_key,num_key,value_key):
+    grouped={}
+    for r in rows:
+        sid=r.get(id_key,"")
+        try:
+            n=int(r.get(num_key,0)); v=float(r.get(value_key))
+        except (ValueError,TypeError):
+            continue
+        if sid and n in (1,2): grouped.setdefault(sid,{})[n]=v
+    diffs=[v[2]-v[1] for v in grouped.values() if 1 in v and 2 in v]
+    return diffs
+for game,rows,idkey,nkey,vkey in [("CS2 — раунды",cs2_t1,"match_id","map_number","rounds_played"),("Dota 2 — убийства",dota_t1,"series_id","game_number","total_kills")]:
     a=[float(r[vkey]) for r in rows if str(r.get(nkey))=="1" and r.get(vkey) not in ("",None)]
     b=[float(r[vkey]) for r in rows if str(r.get(nkey))=="2" and r.get(vkey) not in ("",None)]
-    comp.append([game,len(a),round(statistics.mean(a),3) if a else "",len(b),round(statistics.mean(b),3) if b else "",round(statistics.mean(b)-statistics.mean(a),3) if a and b else ""])
+    diffs=paired_metrics(rows,idkey,nkey,vkey)
+    comp.append([game,len(a),round(statistics.mean(a),3) if a else "",len(b),round(statistics.mean(b),3) if b else "",
+                 len(diffs),round(statistics.mean(diffs),3) if diffs else "",round(statistics.median(diffs),3) if diffs else "",
+                 sum(x>0 for x in diffs),sum(x<0 for x in diffs),sum(x==0 for x in diffs)])
 for ws in wb.worksheets:
     ws.sheet_view.showGridLines=False
     for cell in ws[1]:
