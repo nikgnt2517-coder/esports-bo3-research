@@ -30,12 +30,12 @@ def confirmed_registry():
     return out
 def event_is_t1(game,name,date,reg):
     key=(game,norm(name))
+    event_date=(date or "")[:10]
     for r in reg.get(key,[]):
-        y=year_of(date)
-        start=year_of(r.get("valid_from","")) if r.get("valid_from") else None
-        end=year_of(r.get("valid_to","")) if r.get("valid_to") else None
-        if y and start and y<start: continue
-        if y and end and y>end: continue
+        start=(r.get("valid_from") or "")[:10]
+        end=(r.get("valid_to") or "")[:10]
+        if event_date and start and event_date<start: continue
+        if event_date and end and event_date>end: continue
         return True
     return False
 
