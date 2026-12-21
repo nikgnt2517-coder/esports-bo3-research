@@ -29,6 +29,20 @@ Eligibility excludes invalid scores, zero-kill results, and durations under 10 m
 | 2 | 54603 | 59.137 | 57 | 1 | 151 |
 | 3 | 19805 | 59.296 | 57 | 1 | 152 |
 
+## Strict three-game series subset
+
+The stricter subset uses structurally consistent `series_type=1` groups with exactly three recorded games. Since OpenDota documents type 1 as BO2 or BO3, a three-game group cannot be a BO2, assuming the series_id grouping is correct. This still does not replace independent tournament-page verification.
+
+| Game | Eligible observations | Mean kills | Median |
+|---:|---:|---:|---:|
+| 1 | 19,818 | 58.223 | 57 |
+| 2 | 19,637 | 59.600 | 58 |
+| 3 | 19,805 | 59.296 | 57 |
+
+Paired map 2 vs map 1: **19,635 series**; mean within-series difference **+1.364 kills**; 95% cluster-bootstrap interval **[+1.062, +1.651]**; map 2 had more kills in **52.14%** of pairs, fewer in **45.82%**, and equal kills in **2.04%**.
+
+The strict three-game subset excludes 2:0 BO3 sweeps by design. It therefore is not representative of all BO3 series and should be treated as a robustness subset, not the final answer to the original question.
+
 ## Interpretation limits
 
 - OpenDota `series_type=1` plus 2 or 3 games is not independent confirmation of BO3: two-game groups can be BO2 or a BO3 sweep.
