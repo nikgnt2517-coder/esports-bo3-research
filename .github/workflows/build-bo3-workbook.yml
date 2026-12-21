@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "scripts/build_bo3_workbook.py"
+      - "data/reference/tournament_tier1_registry.csv"
       - "reports/cs2/cs2_hf_open_bo3_map_detail.csv"
       - "reports/cs2/cs2_hf_open_bo3_map_summary.csv"
       - "reports/dota2/dota2_series_map_detail_provisional.csv"
