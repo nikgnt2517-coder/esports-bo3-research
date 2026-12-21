@@ -1,0 +1,4 @@
+﻿game_number,observations,mean_total_kills,median_total_kills,min_total_kills,max_total_kills
+1,55193,57.146,55,0,166
+2,55193,58.92,57,0,151
+3,19936,59.269,57.0,0,152
