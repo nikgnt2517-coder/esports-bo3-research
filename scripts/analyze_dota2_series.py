@@ -134,3 +134,5 @@ def main():
     (out/"dota2_provisional_audit.md").write_text("\n".join(report)+"\n",encoding="utf-8")
     print("\n".join(report))
 if __name__=="__main__": main()
+
+# BO3 verification rule: exactly three sequential games in a consistent type=1 series confirms a played BO3.
