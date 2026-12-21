@@ -18,6 +18,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: collect-cs2-bo3gg
+  cancel-in-progress: true
+
 jobs:
   collect:
     runs-on: ubuntu-latest
