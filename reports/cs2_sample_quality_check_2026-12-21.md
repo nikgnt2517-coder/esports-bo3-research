@@ -1,24 +1,27 @@
-# CS2 sample quality check
+# CS2 Cito-GG 30-day sample audit
 
-Checked 2026-12-21 against the Cito-GG public 30-day sample (2026-10-29 through 2026-11-28). This is a recent professional sample, not the full historical population.
+- Source: Cito-GG public 30-day rolling sample (CC BY 4.0, attribution required).
+- Scope: CS2 only; series filtered to completed BO3; CS:GO is not included.
+- Sample period stated by source: 2026-10-29 to 2026-11-28.
+- Series rows downloaded: **820**
+- Map rows downloaded: **2,402**
+- Valid completed BO3 map 1/2 rows: **1,361**
+- Exclusions: **{'map_missing_final_score_or_not_completed': 173, 'not_best_of_3_or_unknown': 53}**
+- Map status counts: **{'completed': 1659, 'map_not_played': 551, 'forfeit': 91}**
 
-- Source series rows: 820
-- Completed BO3 series rows: 767
-- Completed map rows in those BO3 series: 1659
-- Map rows with both final team scores present (retained): 1654
-- Map 1 valid observations: 682
-- Map 2 valid observations: 679
+## Total rounds by map number
 
-## Descriptive check (rounds per map)
-
-| Map | n | Mean | Median | Min | Max |
-|---|---:|---:|---:|---:|---:|
-| 1 | 682 | 21.842 | 21 | 13 | 65 |
+| Map | Observations | Mean rounds | Median | Min | Max |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 682 | 21.842 | 21.0 | 13 | 65 |
 | 2 | 679 | 21.626 | 21 | 13 | 54 |
 
-## Caveats
-- The source dataset is a rolling 30-day professional sample; it does not establish all-tier historical coverage.
-- Forfeits, unplayed maps, and rows without both final team scores were excluded.
-- Map 2 observations are fewer than BO3 series because some second maps were not completed/available.
-- These figures are a pipeline smoke test only. Do not generalize them to all CS2 history or interpret them as a betting edge.
-- Raw source files are retained under data/raw with source attribution. The source repository states the 30-day sample is CC BY 4.0; retain attribution and check the upstream license.
+## Paired map 2 vs map 1
+- Paired BO3 series: **676**
+- Mean within-series difference: **-0.182 rounds**
+- Median difference: **+0.0**
+- Map 2 higher / lower / equal: **46.3% / 46.6% / 7.1%**
+
+## Limitations
+
+This is a 30-day sample only, not a historical CS2 archive. It is suitable for validating ingestion and the map-2 analysis pipeline, not for drawing conclusions about 2023-2026. A full historical dataset requires a separately licensed archive or API access.
