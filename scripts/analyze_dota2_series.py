@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dota 2 structural/quality audit. BO3 labels remain provisional without external format verification."""
+"""Dota 2 structural/quality audit. Exactly three games in a consistent series_type=1 group confirms a played BO3."""
 import argparse, csv, json, statistics, random
 from collections import defaultdict, Counter
 from pathlib import Path
@@ -60,7 +60,7 @@ def main():
         chronology_ok=all(x>0 for x in starts) and all(x>=0 for x in gaps)
         type_ok=(len(types)==1 and types[0]=="1")
         structural=type_ok and n in (2,3) and teams_ok and league_ok and chronology_ok
-        status="BO3_CANDIDATE_REVIEW" if structural else "REVIEW_REQUIRED"
+        status=("BO3_CONFIRMED_BY_3_GAMES" if n==3 else "BO3_CANDIDATE_REVIEW") if structural else "REVIEW_REQUIRED"
         if structural: candidate_ids.add(sid)
         zero=sum(g["_kills"]==0 for g in games)
         invalid=sum("INVALID_SCORE" in g["_flags"] for g in games)
@@ -91,8 +91,8 @@ def main():
         vals=[r["total_kills"] for r in detail if r["game_number"]==no and r["eligible_for_kills_summary"]]
         if vals: summary.append({"game_number":no,"observations":len(vals),"mean_total_kills":round(statistics.mean(vals),3),"median_total_kills":statistics.median(vals),"min_total_kills":min(vals),"max_total_kills":max(vals)})
     write("dota2_provisional_map_summary.csv",["game_number","observations","mean_total_kills","median_total_kills","min_total_kills","max_total_kills"],summary)
-    # Strict structural subset: exactly three games excludes BO2 under OpenDota's format mapping.
-    strict=[r for r in detail if r["series_status"]=="BO3_CANDIDATE_REVIEW" and r["series_games"]==3 and r["eligible_for_kills_summary"]]
+    # Confirmed played BO3 subset: series_type=1 allows BO2/BO3, but exactly three sequential games with stable teams/league proves the series reached game 3 and therefore was BO3.
+    strict=[r for r in detail if r["series_status"]=="BO3_CONFIRMED_BY_3_GAMES" and r["series_games"]==3 and r["eligible_for_kills_summary"]]
     strict_summary=[]
     for no in (1,2,3):
         vals=[r["total_kills"] for r in strict if r["game_number"]==no]
