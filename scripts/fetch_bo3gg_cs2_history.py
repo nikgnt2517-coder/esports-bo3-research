@@ -9,9 +9,9 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 BASE="https://api.bo3.gg/api/v1/matches"
-FIELDS=["match_id","match_slug","match_start_date","match_status","best_of_raw","best_of","tier_raw","tournament_id","tournament_name","map_number","map_start_date","map_name","winner_team_id","loser_team_id","winner_rounds","loser_rounds","total_rounds","source_url"]
+FIELDS=["match_id","match_slug","match_start_date","game","match_status","best_of_raw","best_of","tier_raw","tournament_id","tournament_name","stage","map_number","map_start_date","map_name","winner_team_id","loser_team_id","winner_rounds","loser_rounds","total_rounds","source_url"]
 def fetch_page(offset,limit,start_date,end_date,retries=5):
-    params={"scope":"show-match-team-last-maps","page[offset]":offset,"page[limit]":limit,"sort":"-start_date","filter[matches.status][in]":"finished","filter[matches.discipline_id][eq]":1,"with":"teams,games","filter[matches.start_date][gt]":start_date,"filter[matches.start_date][lt]":end_date}
+    params={"scope":"widget-matches","page[offset]":offset,"page[limit]":limit,"sort":"-start_date","filter[matches.status][in]":"finished","filter[matches.discipline_id][eq]":1,"with":"teams,tournament,ai_predictions,games,streams","filter[matches.start_date][gt]":start_date,"filter[matches.start_date][lt]":end_date}
     url=BASE+"?"+urlencode(params)
     for attempt in range(retries):
         req=Request(url,headers={"User-Agent":"esports-bo3-research/1.0"})
@@ -47,8 +47,8 @@ def main():
             mid=m.get("id")
             if mid is None or str(mid) in seen: continue
             seen.add(str(mid)); match_count+=1
-            bo_raw=m.get("bo_type"); bo=norm_bo(bo_raw)
-            format_counts[str(bo_raw)]+=1; tier_counts[str(m.get("tier"))]+=1; status_counts[str(m.get("status"))]+=1
+            bo_raw=m.get("best_of"); bo=norm_bo(bo_raw)
+            format_counts[str(bo_raw)]+=1; tournament=m.get("tournament") or {}; tier_raw=(tournament.get("tier") if isinstance(tournament,dict) else None) or m.get("tier"); tier_counts[str(tier_raw)]+=1; status_counts[str(m.get("status"))]+=1
             games=list(m.get("games") or [])
             indexed=list(enumerate(games))
             indexed.sort(key=lambda z:(str((z[1] or {}).get("begin_at") or ""),z[0]))
@@ -59,12 +59,12 @@ def main():
                 except (TypeError,ValueError): total=None
                 wc=g.get("winner_team_clan") or {}; lc=g.get("loser_team_clan") or {}
                 wt=wc.get("team") or {}; lt=lc.get("team") or {}
-                tournament=m.get("tournament")
+                tournament=m.get("tournament") or {}
                 if isinstance(tournament,dict):
-                    tid=tournament.get("id"); tname=tournament.get("name")
+                    tid=tournament.get("id"); tname=tournament.get("name"); tier_raw=tournament.get("tier") or m.get("tier")
                 else:
-                    tid=tournament; tname=m.get("tournament_name")
-                rows.append({"match_id":mid,"match_slug":m.get("slug"),"match_start_date":m.get("start_date"),"match_status":m.get("status"),"best_of_raw":bo_raw,"best_of":bo,"tier_raw":m.get("tier"),"tournament_id":tid,"tournament_name":tname,"map_number":map_no,"map_start_date":g.get("begin_at") or m.get("start_date"),"map_name":g.get("map_name"),"winner_team_id":wt.get("id"),"loser_team_id":lt.get("id"),"winner_rounds":w,"loser_rounds":l,"total_rounds":total,"source_url":"https://bo3.gg/matches/"+str(m.get("slug") or mid)})
+                    tid=tournament; tname=m.get("tournament_name"); tier_raw=m.get("tier")
+                rows.append({"match_id":mid,"match_slug":m.get("slug"),"match_start_date":m.get("start_date"),"game":m.get("game"),"match_status":m.get("status"),"best_of_raw":bo_raw,"best_of":bo,"tier_raw":tier_raw,"tournament_id":tid,"tournament_name":tname,"stage":m.get("stage"),"map_number":map_no,"map_start_date":g.get("begin_at") or m.get("start_date"),"map_name":g.get("map_name"),"winner_team_id":wt.get("id"),"loser_team_id":lt.get("id"),"winner_rounds":w,"loser_rounds":l,"total_rounds":total,"source_url":"https://bo3.gg/matches/"+str(m.get("slug") or mid)})
         print(f"page={pages} offset={offset} matches={len(matches)} unique={match_count}",flush=True)
         total_pages=((payload.get("total") or {}).get("pages"))
         if total_pages is not None and pages>=int(total_pages): break
@@ -73,7 +73,8 @@ def main():
     out=Path(args.out); out.parent.mkdir(parents=True,exist_ok=True)
     with out.open("w",newline="",encoding="utf-8-sig") as f:
         w=csv.DictWriter(f,fieldnames=FIELDS); w.writeheader(); w.writerows(rows)
-    candidates=[r for r in rows if r["best_of"]==3 and r["map_number"] in (1,2) and r["total_rounds"] is not None and r["total_rounds"]>0]
+    game_counts=Counter(str(r.get("game")) for r in rows)
+    candidates=[r for r in rows if r.get("game")=="cs2" and r["best_of"]==3 and r["map_number"] in (1,2) and r["total_rounds"] is not None and r["total_rounds"]>0]
     by=defaultdict(dict)
     for r in candidates: by[r["match_id"]][r["map_number"]]=r["total_rounds"]
     summaries=[]
@@ -81,10 +82,10 @@ def main():
         vals=[r["total_rounds"] for r in candidates if r["map_number"]==no]
         if vals: summaries.append({"map_number":no,"observations":len(vals),"mean_total_rounds":round(statistics.mean(vals),3),"median_total_rounds":statistics.median(vals),"min_total_rounds":min(vals),"max_total_rounds":max(vals)})
     diffs=[v[2]-v[1] for v in by.values() if 1 in v and 2 in v]
-    report=["# BO3.gg CS2 historical map audit","","- Source API: https://api.bo3.gg/api/v1/matches","- Scope: completed CS discipline matches, date filter 2023-09-26 to 2026-12-22.","- Match rows fetched: **"+str(match_count)+"**; map rows: **"+str(len(rows))+"**; pages: **"+str(pages)+"**","- Raw best_of values: **"+str(dict(format_counts))+"**","- Raw tier values: **"+str(dict(tier_counts))+"**","- Match statuses: **"+str(dict(status_counts))+"**","- Valid BO3 map 1/2 observations: **"+str(len(candidates))+"**","","## Map rounds by number","","| Map | Observations | Mean rounds | Median | Min | Max |","|---:|---:|---:|---:|---:|---:|"]
+    report=["# BO3.gg CS2 historical map audit","","- Source API: https://api.bo3.gg/api/v1/matches","- Scope: completed Counter-Strike matches, date filter 2023-09-27 to 2026-12-22; only records explicitly tagged game=cs2 enter statistics.","- Match rows fetched: **"+str(match_count)+"**; map rows: **"+str(len(rows))+"**; pages: **"+str(pages)+"**","- Game values: **"+str(dict(game_counts))+"**","- Raw best_of values: **"+str(dict(format_counts))+"**","- Raw tier values: **"+str(dict(tier_counts))+"**","- Match statuses: **"+str(dict(status_counts))+"**","- Valid BO3 map 1/2 observations: **"+str(len(candidates))+"**","","## Map rounds by number","","| Map | Observations | Mean rounds | Median | Min | Max |","|---:|---:|---:|---:|---:|---:|"]
     for x in summaries: report.append(f"| {x['map_number']} | {x['observations']} | {x['mean_total_rounds']} | {x['median_total_rounds']} | {x['min_total_rounds']} | {x['max_total_rounds']} |")
     if diffs: report += ["","## Paired map 2 vs map 1",f"- Paired series: **{len(diffs)}**",f"- Mean within-series difference: **{statistics.mean(diffs):+.3f} rounds**",f"- Median difference: **{statistics.median(diffs):+.1f}**",f"- Map 2 higher / lower / equal: **{sum(x>0 for x in diffs)/len(diffs):.1%} / {sum(x<0 for x in diffs)/len(diffs):.1%} / {sum(x==0 for x in diffs)/len(diffs):.1%}**"]
-    report += ["","## Data handling notes","","- Only records with parsed best_of=3 enter BO3 summary; unrecognized formats remain in the raw export.","- Map order is reconstructed by map begin_at timestamp, preserving source list order for ties or missing timestamps.","- The source repository's collector uses this endpoint and the same pagination/date filters; this import is independently implemented for reproducibility.","- bo3.gg's site terms allow reproduction of site materials only with an active hyperlink; raw data redistribution should be reviewed before external publication. This repository is a private research working copy only if repository visibility is changed accordingly.",""]
+    report += ["","## Data handling notes","","- Only records explicitly tagged game=cs2 and parsed best_of=3 enter BO3 summary; CS:GO and unknown game labels remain in raw export but are excluded.","- Map order is reconstructed by map begin_at timestamp, preserving source list order for ties or missing timestamps.","- The source repository's collector uses this endpoint and the same pagination/date filters; this import is independently implemented for reproducibility.","- Tier filtering is applied downstream against the historical S-Tier registry; team tier is never used as a filter.",""]
     Path("reports/cs2_bo3gg_historical_audit.md").write_text("\n".join(report),encoding="utf-8")
     print("\n".join(report))
 if __name__=="__main__": main()
