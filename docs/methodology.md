@@ -44,8 +44,8 @@ For map 1 and map 2 separately, report:
 Compare map 2 with map 1 using paired series where both maps are observed. Report the mean/median difference and uncertainty intervals. Use bootstrap resampling clustered by series or tournament where appropriate, rather than treating every map as fully independent.
 
 ## 5. Stratification and sensitivity
-- CS2: year, tournament tier, map name, overtime status, and source.
-- Dota 2: year, patch, tournament tier, and source; optionally stratify by game duration.
+- CS2: year, tournament tier (Tier 1 only in the primary sample), team tiers as descriptive metadata, map name, overtime status, and source.
+- Dota 2: year, patch, tournament tier (Tier 1 only in the primary sample), team tiers as descriptive metadata, and source; optionally stratify by game duration.
 - Repeat analyses excluding uncertain tier labels and low-coverage sources.
 - Check whether conclusions change when restricting to tournaments with complete map-order information.
 
