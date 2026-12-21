@@ -40,7 +40,7 @@ def event_is_t1(game,name,date,reg):
     return False
 
 RU={
-"match_id":"ID матча","map_number":"Номер карты","date_utc":"Дата и время (UTC)","event":"Турнир / событие",
+"match_id":"ID матча","match_slug":"Идентификатор матча в источнике","match_start_date":"Дата и время матча (UTC)","game":"Игра (источник)","match_status":"Статус матча","best_of_raw":"Исходный формат серии","best_of":"Формат BO","tier_raw":"Тир источника","tournament_id":"ID турнира","tournament_name":"Название турнира","stage":"Стадия турнира","map_start_date":"Начало карты (UTC)","map_name":"Карта","winner_team_id":"ID победившей команды","winner_team_name":"Победившая команда","loser_team_id":"ID проигравшей команды","loser_team_name":"Проигравшая команда","winner_rounds":"Раунды победителя","loser_rounds":"Раунды проигравшего","total_rounds":"Всего раундов","source_url":"Ссылка на матч","map_number":"Номер карты","date_utc":"Дата и время (UTC)","event":"Турнир / событие",
 "team1":"Команда 1","team2":"Команда 2","team1_series_score":"Счёт серии команды 1","team2_series_score":"Счёт серии команды 2",
 "map_name":"Название карты","rounds_played":"Всего раундов","format":"Формат серии","hltv_demo_id":"ID демо HLTV","match_url":"Ссылка на матч",
 "source_dataset":"Набор данных","license":"Лицензия","game":"Дисциплина","tournament_name":"Название турнира","normalized_name":"Нормализованное название","tier":"Тир турнира","valid_from":"Действует с","valid_to":"Действует по","source":"Источник классификации","source_url":"Ссылка на источник","verification_status":"Статус проверки","notes":"Примечания",
