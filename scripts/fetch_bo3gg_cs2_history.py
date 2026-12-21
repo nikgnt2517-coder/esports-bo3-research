@@ -89,3 +89,5 @@ def main():
     Path("reports/cs2_bo3gg_historical_audit.md").write_text("\n".join(report),encoding="utf-8")
     print("\n".join(report))
 if __name__=="__main__": main()
+
+# Trigger historical import workflow.
