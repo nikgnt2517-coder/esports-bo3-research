@@ -1,61 +1,80 @@
-# Methodology
+# Методология исследования BO3
 
-## 1. Inclusion criteria
+## 1. Критерии включения
+
+### Общие правила турниров
+- В основную выборку входят **только турниры Tier 1**.
+- Тир турнира подтверждается исторически на дату проведения конкретного события.
+- Тир команды не является фильтром: включаются команды T1, T2, T3 и ниже, если они сыграли в подтверждённом турнире Tier 1.
+- Если тир турнира неизвестен, спорен или не подтверждён источником, матч не включается в основную выборку. Его можно сохранить в отдельном списке проверки.
+- Нельзя подменять тир турнира тиром участвующей команды или текущим статусом организатора.
 
 ### CS2
-- Counter-Strike 2 only; exclude all CS:GO records.
-- Include series explicitly identified as BO3.
-- Require a reliable series identifier, map ordering, and final map score.
-- Primary outcome: total rounds on map 2.
+- Только Counter-Strike 2; CS:GO исключается.
+- Серия должна быть явно идентифицирована как BO3.
+- Нужны надёжный идентификатор серии, порядок карт и итоговый счёт карты.
+- Основной показатель: суммарное число раундов на второй карте.
 
 ### Dota 2
-- Include BO3 series from 2020 through 2026.
-- Require a reliable series identifier, map ordering, and map-level team kills.
-- Primary outcome: total kills on map 2.
+- Период исследования: 2020–2026.
+- Нужны надёжный идентификатор серии, порядок карт и убийства по каждой карте.
+- Основной показатель: суммарное число убийств на второй карте.
+- Поле `series_type=1` само по себе не является достаточным подтверждением BO3. Серии из двух карт могут быть как BO2, так и завершившимися со счётом 2:0 BO3; неоднозначность должна быть отражена в качестве данных.
 
-Include all tournament tiers when source coverage permits. Do not silently label an event tier if the source does not provide a defensible classification.
+## 2. Реестр турниров Tier 1
 
-## 2. Source hierarchy
-Prefer official tournament/game records and established match-data providers with stable IDs and map-level detail. Use community datasets only after checking provenance, date coverage, schema, duplicates, and redistribution terms. Cross-check a sample against an independent source.
+Основной справочник: `data/reference/tournament_tier1_registry.csv`.
 
-Potential source families to evaluate:
-- CS2: HLTV match/map pages and public community datasets; tournament data providers where licensing permits.
-- Dota 2: OpenDota match/series endpoints and professional match archives; tournament records for cross-checking.
+Для каждого события фиксируются дисциплина, исходное и нормализованное название, тир, даты действия классификации, источник, ссылка, статус проверки и комментарий. Допуск в основную выборку возможен только при одновременном выполнении условий:
+1. дисциплина и событие однозначно сопоставлены;
+2. тир равен `T1`;
+3. статус проверки равен `confirmed`;
+4. дата матча попадает в период действия записи.
 
-This is a candidate-source list, not a statement that complete coverage has already been obtained.
+Приоритет источников:
+1. официальная документация организатора/лиги и исторические страницы самого события;
+2. авторитетные исторические базы классификации турниров (например, архивные страницы Liquipedia) с проверкой дат;
+3. независимые подтверждающие источники.
 
-## 3. Collection and normalization
-1. Inventory source endpoints/datasets and record their date coverage and terms.
-2. Download or query raw data without altering it.
-3. Store source snapshot metadata (URL, retrieval time, file hash, provider).
-4. Resolve series-to-map order using provider IDs and explicit game numbers.
-5. Normalize team names while retaining original names.
-6. Deduplicate within provider by native IDs; cross-provider deduplication uses series metadata plus map identity and is manually audited when ambiguous.
-7. Validate scores, dates, map numbers, BO3 format, and winner.
-8. Keep exclusions in a separate log with reason codes.
-9. Do not publish raw data where provider terms prohibit redistribution; publish scripts, manifests, and derived aggregates instead.
+Если источники расходятся, событие помечается как `review` и не попадает в основную выборку до разрешения конфликта. Ссылка и основание классификации обязательны. Нельзя заполнять реестр догадками.
 
-## 4. Descriptive analysis
-For map 1 and map 2 separately, report:
-- sample size, mean, median, standard deviation, interquartile range;
-- quantiles and histograms/distributions;
-- missingness and coverage by year, tier, tournament, and source.
+## 3. Источники и сбор
 
-Compare map 2 with map 1 using paired series where both maps are observed. Report the mean/median difference and uncertainty intervals. Use bootstrap resampling clustered by series or tournament where appropriate, rather than treating every map as fully independent.
+Предпочтение отдаётся официальным данным и устойчивым источникам с идентификаторами и детализацией по картам. Общественные наборы данных допускаются после проверки происхождения, временного охвата, схемы, дубликатов и лицензии.
 
-## 5. Stratification and sensitivity
-- CS2: year, tournament tier (Tier 1 only in the primary sample), team tiers as descriptive metadata, map name, overtime status, and source.
-- Dota 2: year, patch, tournament tier (Tier 1 only in the primary sample), team tiers as descriptive metadata, and source; optionally stratify by game duration.
-- Repeat analyses excluding uncertain tier labels and low-coverage sources.
-- Check whether conclusions change when restricting to tournaments with complete map-order information.
+Кандидатные источники:
+- CS2: HLTV и открытые наборы данных сообщества; доступность и условия использования проверяются отдельно.
+- Dota 2: OpenDota и архивы профессиональных матчей; сведения о турнирах сверяются с историческими страницами событий.
 
-## 6. Reporting
-Every report must state:
-- collection date and dataset version;
-- number of series and maps by year/source/tier;
-- inclusion/exclusion counts and reasons;
-- missing fields and known source gaps;
-- exact definitions and statistical methods;
-- uncertainty intervals and sensitivity results.
+Перечень источников не означает, что историческое покрытие полное.
 
-No causal interpretation should be made from descriptive map-to-map differences alone. This research is not betting advice.
+## 4. Нормализация и контроль качества
+
+1. Сохранять исходную выгрузку без изменений.
+2. Фиксировать URL, дату получения, поставщика и контрольную сумму файла.
+3. Сопоставлять матч с событием и записью реестра турниров.
+4. Нормализовать названия команд, сохраняя исходные варианты.
+5. Удалять дубликаты по идентификаторам источника; неоднозначные совпадения проверять вручную.
+6. Проверять формат BO3, даты, номера карт, итоговые счёты и показатели карты.
+7. Не превращать пропущенные значения в нули.
+8. Вести журнал исключений с причинами.
+9. Разделять подтверждённые Tier 1, турниры на проверке и события, не прошедшие критерии.
+
+## 5. Описательная статистика
+
+Для первой и второй карт отдельно показывать объём наблюдений, среднее, медиану, стандартное отклонение, межквартильный размах и распределение значений.
+
+Сравнение карт проводить на парных сериях, где обе карты доступны. Публиковать разницу средних и медиан, доли случаев роста/снижения/равенства и интервалы неопределённости. При бутстрепе учитывать группировку по сериям или турнирам, где это уместно.
+
+## 6. Разрезы и проверки устойчивости
+
+- По году, турниру Tier 1, дисциплине, карте и источнику.
+- Тиры команд можно показывать как описательные метаданные, но нельзя использовать для исключения из основной выборки.
+- Повторять расчёты на строгих подвыборках с полностью подтверждённым форматом и порядком карт.
+- Неоднозначные турниры и серии анализировать отдельно, не смешивая с основной выборкой.
+
+## 7. Отчётность
+
+Каждый отчёт должен содержать дату сбора и версию данных, количество турниров/серий/карт, правила включения и исключения, долю классифицированных событий, пропуски, ограничения источников, определения метрик и статистические методы.
+
+Описательные различия не доказывают причинно-следственную связь. Исследование не является рекомендацией делать ставки.
