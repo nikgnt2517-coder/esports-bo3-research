@@ -1,0 +1,41 @@
+name: Collect BO3.gg CS2 historical maps
+
+on:
+  push:
+    paths:
+      - "scripts/fetch_bo3gg_cs2_history.py"
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Start date (YYYY-MM-DD)"
+        required: false
+        default: "2023-09-26"
+      end_date:
+        description: "End date (YYYY-MM-DD)"
+        required: false
+        default: "2026-12-22"
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch and audit historical CS2 map results
+        run: |
+          python scripts/fetch_bo3gg_cs2_history.py \
+            --start-date "${{ github.event.inputs.start_date || '2023-09-26' }}" \
+            --end-date "${{ github.event.inputs.end_date || '2026-12-22' }}"
+      - name: Commit collected maps and audit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw/bo3gg_cs2_maps_2023_2026.csv reports/cs2_bo3gg_historical_audit.md
+          git diff --cached --quiet || git commit -m "Import BO3.gg CS2 historical maps"
+          git pull --rebase origin main
+          git push
