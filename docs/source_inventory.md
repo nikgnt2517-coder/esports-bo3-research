@@ -20,3 +20,13 @@ provider, dataset_or_endpoint, url, access_method, date_coverage_start, date_cov
 
 ## Current decision
 No source is yet certified as complete for the full requested period. Do not treat source marketing counts or partial snapshots as a verified population. Record actual downloaded row counts and coverage after ingestion.
+
+## Additional independent series-format verification candidates (2026-12-21)
+
+- **Imprint Esports Dota 2 API** — https://docs.api.imprint.gg/league-endpoints. Documentation describes fixture records with an `imprint_series_id` stable across scheduled and completed fixtures, plus an official Valve `series_id` once a series begins. Candidate for linking match fixtures to series and verifying game order/format. Before ingestion, confirm public endpoint availability, historical coverage for 2020–2026, access limits, and license/terms. Documentation alone does not establish that the full historical archive is freely downloadable.
+- **STRATZ-derived public scraper schema** — https://github.com/pai-pai/dota2-matches-scraper. Its documented export includes league metadata, `series_id`, `series_type`, match IDs, timestamps, and team identifiers. This is a useful independent schema/lead, but the repository uses the STRATZ GraphQL API; do not assume the API is unauthenticated, free for bulk historical extraction, or licensed for redistribution without checking the upstream terms.
+- **Valve tournament-series records** — https://github-wiki-see.page/m/hnegus1/dota2-post-match-bot/wiki/GetLeagueData-Documentation. The documented league structure includes `series_infos` with `series_id`, `series_type`, `start_time`, and `match_ids`; the same reference distinguishes BO1, BO3 and BO5. Treat this as a technical reference until an accessible official or independently archived dataset is located and validated.
+
+### Dota verification acceptance rule
+
+A Dota 2 series enters the confirmed BO3 set only when a source independent of the OpenDota match grouping explicitly identifies the series as BO3 (or the linked tournament bracket/fixture lists BO3) and its match IDs align with the archived games. Exactly three games, stable teams, same league, and plausible chronology are quality checks, not sufficient BO3 proof. Preserve unresolved records in a separate review table; do not silently promote them.
