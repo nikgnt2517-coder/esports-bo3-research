@@ -1,0 +1,32 @@
+name: Import and analyze open CS2 BO3 sample
+
+on:
+  push:
+    paths:
+      - "scripts/import_cs2_hf_open_sample.py"
+      - ".github/workflows/analyze-cs2-open.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install public dataset reader
+        run: pip install "datasets>=3,<5"
+      - name: Import and analyze free CC BY 4.0 sample
+        run: python scripts/import_cs2_hf_open_sample.py
+      - name: Commit CS2 outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/cs2
+          git diff --cached --quiet || git commit -m "Add open CS2 BO3 sample analysis"
+          git pull --rebase origin main
+          git push
