@@ -91,6 +91,30 @@ def main():
         vals=[r["total_kills"] for r in detail if r["game_number"]==no and r["eligible_for_kills_summary"]]
         if vals: summary.append({"game_number":no,"observations":len(vals),"mean_total_kills":round(statistics.mean(vals),3),"median_total_kills":statistics.median(vals),"min_total_kills":min(vals),"max_total_kills":max(vals)})
     write("dota2_provisional_map_summary.csv",["game_number","observations","mean_total_kills","median_total_kills","min_total_kills","max_total_kills"],summary)
+    # Strict structural subset: exactly three games excludes BO2 under OpenDota's format mapping.
+    strict=[r for r in detail if r["series_status"]=="BO3_CANDIDATE_REVIEW" and r["series_games"]==3 and r["eligible_for_kills_summary"]]
+    strict_summary=[]
+    for no in (1,2,3):
+        vals=[r["total_kills"] for r in strict if r["game_number"]==no]
+        if vals:
+            strict_summary.append({"game_number":no,"observations":len(vals),"mean_total_kills":round(statistics.mean(vals),3),"median_total_kills":statistics.median(vals),"min_total_kills":min(vals),"max_total_kills":max(vals)})
+    write("dota2_strict_three_game_series_summary.csv",["game_number","observations","mean_total_kills","median_total_kills","min_total_kills","max_total_kills"],strict_summary)
+    strict_pairs=defaultdict(dict)
+    for r in strict:
+        if r["game_number"] in (1,2):
+            strict_pairs[r["series_id"]][r["game_number"]]=r["total_kills"]
+    diffs=[v[2]-v[1] for v in strict_pairs.values() if 1 in v and 2 in v]
+    paired_result=[]
+    if diffs:
+        rng=random.Random(20261221)
+        boot=[]
+        for _ in range(10000):
+            boot.append(statistics.mean(diffs[rng.randrange(len(diffs))] for __ in range(len(diffs))))
+        boot.sort()
+        lo=boot[int(0.025*(len(boot)-1))]
+        hi=boot[int(0.975*(len(boot)-1))]
+        paired_result=[{"paired_series":len(diffs),"mean_difference":round(statistics.mean(diffs),4),"median_difference":statistics.median(diffs),"game2_higher_share":round(sum(x>0 for x in diffs)/len(diffs),4),"game2_lower_share":round(sum(x<0 for x in diffs)/len(diffs),4),"equal_share":round(sum(x==0 for x in diffs)/len(diffs),4),"bootstrap_95ci_low":round(lo,4),"bootstrap_95ci_high":round(hi,4)}]
+    write("dota2_strict_three_game_paired_comparison.csv",["paired_series","mean_difference","median_difference","game2_higher_share","game2_lower_share","equal_share","bootstrap_95ci_low","bootstrap_95ci_high"],paired_result)
     year_rows=defaultdict(list)
     for r in detail:
         year=str(r.get("date_utc") or "")[:4]
